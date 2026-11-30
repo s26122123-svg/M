@@ -246,4 +246,296 @@
         .quest-btn.unlocked:hover {
             transform: translateY(-6px) scale(1.02);
             border-color: var(--cyber-neon-pink);
-            box-shadow: 0 10px 2
+            box-shadow: 0 10px 25px rgba(255, 0, 127, 0.4),
+                        0 0 15px rgba(0, 240, 255, 0.3);
+            background: rgba(25, 20, 50, 0.85);
+        }
+
+        .quest-btn.unlocked:hover::before {
+            left: 100%;
+        }
+
+        .quest-btn.unlocked .quest-number {
+            color: var(--cyber-neon-cyan);
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .quest-btn.unlocked:hover .quest-number {
+            color: var(--cyber-neon-pink);
+        }
+
+        .quest-btn.unlocked .quest-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-top: 10px;
+            line-height: 1.3;
+        }
+
+        .quest-btn.unlocked .quest-status {
+            font-size: 0.75rem;
+            color: #00ff88;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* 2. 未解鎖按鈕樣式 (Locked) */
+        .quest-btn.locked {
+            background: var(--locked-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--locked-color);
+            cursor: not-allowed;
+            pointer-events: none; /* 禁用點擊事件 */
+            opacity: 0.6;
+            filter: grayscale(80%);
+        }
+
+        .quest-btn.locked .quest-number {
+            font-size: 0.85rem;
+            color: #5a6578;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .quest-btn.locked .quest-title {
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-top: 10px;
+            color: #64748b;
+        }
+
+        .quest-btn.locked .lock-icon {
+            font-size: 1.1rem;
+            color: #64748b;
+        }
+
+        /* 平板電腦尺寸 (Tablet) */
+        @media (max-width: 900px) {
+            .grid-container {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px;
+            }
+        }
+
+        /* 手機尺寸 (Mobile) */
+        @media (max-width: 550px) {
+            body {
+                padding: 20px 12px;
+            }
+
+            .main-card {
+                padding: 25px 16px;
+                border-radius: 16px;
+            }
+
+            .user-title {
+                font-size: 1.5rem;
+            }
+
+            .grid-container {
+                grid-template-columns: repeat(2, 1fr); /* 手機版維護兩欄排版，精緻美觀 */
+                gap: 12px;
+            }
+
+            .quest-btn {
+                min-height: 95px;
+                padding: 14px 12px;
+            }
+
+            .quest-btn.unlocked .quest-title,
+            .quest-btn.locked .quest-title {
+                font-size: 0.88rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cyber-grid"></div>
+    <div class="bg-glow-1"></div>
+    <div class="bg-glow-2"></div>
+
+    <main class="main-card">
+        
+        <!-- 個人頭像與標題資訊 -->
+        <header class="profile-section">
+            <div class="avatar-container">
+                <!-- 預設頭像圖片 (可更換成你的大頭貼) -->
+                <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=300&q=80" alt="Student Avatar" class="avatar-img" onerror="this.src='https://placehold.co/150x150/0d0e15/00f0ff?text=AVATAR'">
+                <span class="status-badge">LVL.01</span>
+            </div>
+            
+            <h1 class="user-title">網頁設計作品集 / Portfolio</h1>
+            <p class="user-subtitle">WEB DEVELOPMENT COURSEWORK</p>
+
+            <!-- 闖關進度條 -->
+            <div class="progress-bar-container">
+                <div class="progress-fill"></div>
+            </div>
+            <div class="progress-text">關卡完成度: 6 / 16 (37.5%)</div>
+        </header>
+
+        <section class="grid-container">
+
+            <!-- 按鈕 1：Week 1 - 數位名片 (已解鎖) -->
+            <a href="w1/index.html" class="quest-btn unlocked">
+                <div class="quest-number">
+                    <span>STAGE 01</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+                <div class="quest-title">Week 1 - 數位名片</div>
+                <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
+            </a>
+
+            <!-- 按鈕 2：Week 2 - 今天吃甚麼? (已解鎖) -->
+            <a href="w2/index.html" class="quest-btn unlocked">
+                <div class="quest-number">
+                    <span>STAGE 02</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+                <div class="quest-title">Week 2 - 今天吃甚麼?</div>
+                <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
+            </a>
+            
+            <!-- 按鈕 3：Week 3 - 迷因圖產生器 (已解鎖) -->
+            <a href="w3/index.html" class="quest-btn unlocked">
+                <div class="quest-number">
+                    <span>STAGE 03</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+                <div class="quest-title">Week 3 - 迷因圖產生器</div>
+                <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
+            </a>
+
+            <!-- 按鈕 4：Week 4 - 悄悄話 (已解鎖) -->
+            <a href="w4/index.html" class="quest-btn unlocked">
+                <div class="quest-number">
+                    <span>STAGE 04</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+                <div class="quest-title">Week 4 - 悄悄話</div>
+                <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
+            </a>
+
+            <!-- 按鈕 5：Week 5 - 房主遊戲 (已解鎖) -->
+            <a href="w5/index.html" class="quest-btn unlocked">
+                <div class="quest-number">
+                    <span>STAGE 05</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+                <div class="quest-title">Week 5 - 房主遊戲</div>
+                <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
+            </a>
+
+            <!-- 按鈕 6：Week 6 - 拍照二選一 (已解鎖) -->
+            <a href="w6/index.html" class="quest-btn unlocked">
+                <div class="quest-number">
+                    <span>STAGE 06</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+                <div class="quest-title">Week 6 - 拍照二選一</div>
+                <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
+            </a>
+
+            <!-- 按鈕 7：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 07</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 7 - 尚未解鎖</div>
+            </div>
+
+            <!-- 按鈕 8：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 08</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 8 - 尚未解鎖</div>
+            </div>
+
+            <!-- 按鈕 9：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 09</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 9 - 尚未解鎖</div>
+            </div>
+
+            <!-- 按鈕 10：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 10</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 10 - 尚未解鎖</div>
+            </div>
+
+            <!-- 按鈕 11：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 11</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 11 - 尚未解鎖</div>
+            </div>
+
+            <!-- 按鈕 12：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 12</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 12 - 尚未解鎖</div>
+            </div>
+
+            <!-- 按鈕 13：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 13</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 13 - 尚未解鎖</div>
+            </div>
+
+            <!-- 按鈕 14：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 14</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 14 - 尚未解鎖</div>
+            </div>
+
+            <!-- 按鈕 15：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 15</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 15 - 尚未解鎖</div>
+            </div>
+
+            <!-- 按鈕 16：未解鎖 -->
+            <div class="quest-btn locked">
+                <div class="quest-number">
+                    <span>STAGE 16</span>
+                    <span class="lock-icon">🔒</span>
+                </div>
+                <div class="quest-title">Week 16 - 尚未解鎖</div>
+            </div>
+
+        </section>
+    </main>
+
+</body>
+</html>
