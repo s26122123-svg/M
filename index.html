@@ -21,7 +21,7 @@
             --text-light: #f0f6fc;
         }
 
-        /* 修正：將原本的 - 改回通用選擇器 * */
+        /* 修正：通用選擇器 * */
         * {
             margin: 0;
             padding: 0;
@@ -190,7 +190,7 @@
 
         .progress-fill {
             height: 100%;
-            width: 37.5%; /* 6 / 16 = 37.5% */
+            width: 43.75%; /* 7 / 16 = 43.75% */
             background: linear-gradient(90deg, var(--cyber-neon-cyan), var(--cyber-neon-pink));
             box-shadow: 0 0 10px var(--cyber-neon-cyan);
             border-radius: 10px;
@@ -379,7 +379,7 @@
             <div class="progress-bar-container">
                 <div class="progress-fill"></div>
             </div>
-            <div class="progress-text">關卡完成度: 6 / 16 (37.5%)</div>
+            <div class="progress-text">關卡完成度: 7 / 16 (43.75%)</div>
         </header>
 
         <section class="grid-container">
@@ -444,14 +444,15 @@
                 <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
             </a>
 
-            <!-- 按鈕 7：地圖拍照-->
-            <div class="quest-btn locked">
+            <!-- 按鈕 7：Week 7 - 地圖拍照 (已解鎖) -->
+            <a href="w7/index.html" class="quest-btn unlocked">
                 <div class="quest-number">
                     <span>STAGE 07</span>
-                    <span class="lock-icon">🔒</span>
+                    <i class="fa-solid fa-play"></i>
                 </div>
                 <div class="quest-title">Week 7 - 地圖拍照</div>
-            </div>
+                <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
+            </a>
 
             <!-- 按鈕 8：未解鎖 -->
             <div class="quest-btn locked">
