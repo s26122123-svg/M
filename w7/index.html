@@ -1,1 +1,1150 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小新動感自拍足跡地圖 🖍️</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Google Fonts: 圓潤童趣字體 -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 
+  <script>
+    // =========================================================================
+    // 【一、我的自訂風格與色系（請學生修改這 3 行即可）】
+    // =========================================================================
+    const SITE_THEME_NAME = "小新動感自拍足跡地圖 🖍️"; // 網站主題名稱
+    const VISUAL_STYLE_BADGE = "春日部防衛隊出動！";      // 可愛風格副標/徽章文字
+    const THEME_COLORS = { primary: "#EF233C", secondary: "#FFD100", accent: "#3A86FF" }; // 主色與按鈕配色（紅/黃/藍小新配色）
+
+    // =========================================================================
+    // 【三、後端 API 串接規格（嚴格鎖定，不可修改欄位與參數名稱）】
+    // =========================================================================
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwQkxbHXyKhwrQeeuzjkOweGHNFw6biKBmNRWFuHtc-nF9fyhJG2KIlF0MbsUxPCLar/exec";
+  </script>
+
+  <style>
+    :root {
+      --c-primary: #EF233C;
+      --c-secondary: #FFD100;
+      --c-accent: #3A86FF;
+      --c-cream: #FFFDF5;
+      --c-ink: #1E1E24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+      background-color: var(--c-cream);
+      color: var(--c-ink);
+    }
+
+    /* 技術避坑 1：全螢幕地圖容器 */
+    #map {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      width: 100vw;
+      z-index: 1;
+      background-color: #e8f4f8;
+    }
+
+    /* 蠟筆小新漫畫粗框與硬陰影風格 */
+    .shin-card {
+      background-color: var(--c-cream);
+      border: 3.5px solid var(--c-ink);
+      border-radius: 22px;
+      box-shadow: 5px 5px 0px var(--c-ink);
+    }
+
+    .shin-pill {
+      background-color: var(--c-cream);
+      border: 3px solid var(--c-ink);
+      border-radius: 9999px;
+      box-shadow: 3px 3px 0px var(--c-ink);
+    }
+
+    .shin-btn {
+      border: 3px solid var(--c-ink);
+      border-radius: 16px;
+      box-shadow: 4px 4px 0px var(--c-ink);
+      font-weight: 800;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+
+    .shin-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px var(--c-ink);
+    }
+
+    .shin-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .shin-input {
+      border: 3px solid var(--c-ink);
+      border-radius: 14px;
+      background: #FFFFFF;
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .shin-input:focus {
+      box-shadow: 0 0 0 3px var(--c-secondary);
+    }
+
+    /* 動感波點遮罩背景 */
+    .shin-pattern {
+      background-color: rgba(30, 30, 36, 0.65);
+      backdrop-filter: blur(5px);
+      background-image: radial-gradient(var(--c-secondary) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+    }
+
+    /* 圓形自拍圖釘樣式 */
+    .selfie-pin-wrapper {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .selfie-pin-wrapper:hover {
+      transform: scale(1.12) translateY(-3px);
+      z-index: 999 !important;
+    }
+
+    .selfie-pin-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 3.5px solid var(--c-ink);
+      box-shadow: 0 4px 0 var(--c-ink);
+      object-fit: cover;
+      background-color: var(--c-secondary);
+      display: block;
+    }
+
+    .selfie-pin-pointer {
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 12px;
+      height: 12px;
+      background-color: var(--c-ink);
+      z-index: -1;
+    }
+
+    .selfie-pin-badge {
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      background-color: #EF233C;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid var(--c-ink);
+      box-shadow: 2px 2px 0px var(--c-ink);
+    }
+
+    /* 目前選取位置圖釘脈衝 */
+    .current-loc-pin {
+      width: 26px;
+      height: 26px;
+      background-color: var(--c-accent);
+      border: 3.5px solid var(--c-ink);
+      border-radius: 50%;
+      box-shadow: 0 0 0 6px rgba(58, 134, 255, 0.35);
+      position: relative;
+    }
+
+    .current-loc-pin::after {
+      content: '📍';
+      position: absolute;
+      top: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 22px;
+      filter: drop-shadow(2px 2px 0px #1E1E24);
+      animation: bouncePin 1.2s infinite ease-in-out;
+    }
+
+    @keyframes bouncePin {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-6px); }
+    }
+
+    /* Leaflet Popup 客製化蠟筆小新風格 */
+    .leaflet-popup-content-wrapper {
+      background-color: var(--c-cream) !important;
+      border: 3.5px solid var(--c-ink) !important;
+      border-radius: 20px !important;
+      box-shadow: 5px 5px 0px var(--c-ink) !important;
+      padding: 0 !important;
+      overflow: hidden;
+    }
+
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 260px !important;
+    }
+
+    .leaflet-popup-tip {
+      background-color: var(--c-ink) !important;
+    }
+
+    .leaflet-container a.leaflet-popup-close-button {
+      top: 8px !important;
+      right: 8px !important;
+      width: 26px !important;
+      height: 26px !important;
+      background: var(--c-secondary) !important;
+      color: var(--c-ink) !important;
+      border: 2px solid var(--c-ink) !important;
+      border-radius: 50% !important;
+      font-weight: 900 !important;
+      font-size: 16px !important;
+      line-height: 21px !important;
+      text-align: center !important;
+      z-index: 20;
+    }
+
+    /* Toast 提示動畫 */
+    @keyframes popIn {
+      0% { transform: translate(-50%, -20px) scale(0.9); opacity: 0; }
+      100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+    }
+    .toast-anim {
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 全螢幕互動地圖 -->
+  <div id="map"></div>
+
+  <!-- Toast 通知氣泡 -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[1500] shin-pill px-4 py-2 text-sm font-black flex items-center gap-2 whitespace-nowrap">
+    <span id="toastIcon">✨</span>
+    <span id="toastMsg">訊息提示</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. 登入遮罩（Modal） -->
+  <!-- ===================================================================== -->
+  <div id="loginModal" class="fixed inset-0 z-[2000] shin-pattern flex items-center justify-center p-4">
+    <div class="shin-card w-full max-w-md p-6 relative overflow-hidden">
+      <!-- 頂部蠟筆小新色塊裝飾條 -->
+      <div class="absolute top-0 left-0 right-0 h-3 flex">
+        <div class="flex-1 bg-[#EF233C]"></div>
+        <div class="flex-1 bg-[#FFD100]"></div>
+        <div class="flex-1 bg-[#3A86FF]"></div>
+        <div class="flex-1 bg-[#06D6A0]"></div>
+      </div>
+
+      <div class="text-center mt-2 mb-5">
+        <span id="uiBadgeText" class="inline-block px-3 py-1 text-xs font-black rounded-full border-2 border-[#1E1E24] mb-2" style="background-color: var(--c-secondary);">
+          春日部防衛隊出動！
+        </span>
+        <h1 id="uiLoginTitle" class="text-2xl sm:text-3xl font-black tracking-wide leading-tight">
+          小新動感自拍足跡地圖 🖍️
+        </h1>
+        <p class="text-xs sm:text-sm font-bold text-gray-600 mt-1">
+          輸入暱稱與房間代碼，和好友一起在地圖留下搞怪自拍！
+        </p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-black mb-1">👦 你的動感暱稱</label>
+          <input
+            type="text"
+            id="inputUserName"
+            required
+            maxlength="16"
+            placeholder="例如：野原新之助、風間、妮妮..."
+            class="shin-input w-full px-4 py-2.5 text-base font-bold"
+          />
+        </div>
+
+        <div>
+          <label class="block text-sm font-black mb-1">🏠 房間代碼（Room Code）</label>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="inputRoomCode"
+              required
+              maxlength="20"
+              placeholder="輸入房號，例如：KASUKABE"
+              class="shin-input flex-1 px-4 py-2.5 text-base font-bold uppercase"
+            />
+            <button
+              type="button"
+              id="btnRandomRoom"
+              title="隨機產生房號"
+              class="shin-btn px-3 py-2 text-sm bg-[#FFD100] whitespace-nowrap"
+            >
+              🎲 隨機
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          id="btnStartExplore"
+          class="shin-btn w-full py-3.5 text-lg text-white mt-2 flex items-center justify-center gap-2"
+          style="background-color: var(--c-primary);"
+        >
+          <span>🚀 動感光波發射！進入地圖</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. 頂部懸浮控制列 -->
+  <!-- ===================================================================== -->
+  <header id="topBar" class="hidden fixed top-3 left-3 right-3 z-[1000] pointer-events-none flex justify-center">
+    <div class="shin-card pointer-events-auto w-full max-w-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-9 h-9 rounded-full border-2 border-[#1E1E24] flex items-center justify-center text-lg shrink-0" style="background-color: var(--c-secondary);">
+          🖍️
+        </div>
+        <div class="min-w-0">
+          <div id="uiHeaderTitle" class="text-xs font-black truncate text-[#EF233C]">
+            小新動感自拍足跡地圖
+          </div>
+          <div class="flex items-center gap-1.5 text-xs sm:text-sm font-black truncate">
+            <span class="px-2 py-0.5 rounded-md border border-[#1E1E24] bg-[#FFD100] text-[11px]">
+              房號: <span id="displayRoomCode">---</span>
+            </span>
+            <span class="truncate">👋 <span id="displayUserName">---</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="syncIndicator" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-green-100 border border-[#1E1E24]">
+          <span class="w-2 h-2 rounded-full bg-green-500 animate-ping"></span> 同步中
+        </span>
+        <button
+          id="btnCopyInvite"
+          type="button"
+          class="shin-btn px-3 py-1.5 text-xs sm:text-sm text-white flex items-center gap-1"
+          style="background-color: var(--c-accent);"
+        >
+          <span>🔗</span>
+          <span>複製邀請連結</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 3. 底部懸浮控制列 -->
+  <!-- ===================================================================== -->
+  <footer id="bottomBar" class="hidden fixed bottom-5 left-3 right-3 z-[1000] pointer-events-none flex flex-col items-center gap-2">
+    <!-- 座標微調提示膠囊 -->
+    <div class="shin-pill pointer-events-auto px-3.5 py-1 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 bg-[#FFFDF5]/95">
+      <span>💡 點擊地圖任意位置可微調打卡座標</span>
+      <span class="text-gray-400">|</span>
+      <span id="coordDisplay" class="font-mono text-[#EF233C]">定位中...</span>
+    </div>
+
+    <div class="pointer-events-auto flex items-center justify-center gap-3 w-full max-w-md px-2">
+      <!-- 重新定位按鈕 -->
+      <button
+        id="btnRelocate"
+        type="button"
+        class="shin-btn px-4 py-3.5 text-sm sm:text-base flex items-center justify-center gap-1.5 shrink-0"
+        style="background-color: var(--c-secondary);"
+      >
+        <span class="text-lg">🎯</span>
+        <span>重新定位</span>
+      </button>
+
+      <!-- 在此地自拍打卡按鈕（觸發隱藏的 file input） -->
+      <button
+        id="btnTriggerCamera"
+        type="button"
+        class="shin-btn flex-1 py-3.5 px-5 text-base sm:text-lg text-white flex items-center justify-center gap-2"
+        style="background-color: var(--c-primary);"
+      >
+        <span class="text-xl">📸</span>
+        <span>在此地自拍打卡</span>
+      </button>
+
+      <!-- 前鏡頭自拍輸入框 -->
+      <input
+        type="file"
+        id="cameraInput"
+        accept="image/*"
+        capture="user"
+        class="hidden"
+      />
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 4. 拍照壓縮與預覽發佈視窗（Modal） -->
+  <!-- ===================================================================== -->
+  <div id="previewModal" class="hidden fixed inset-0 z-[2100] shin-pattern flex items-center justify-center p-4">
+    <div class="shin-card w-full max-w-sm p-5 relative">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-black flex items-center gap-1.5">
+          <span>✨</span>
+          <span>動感自拍預覽</span>
+        </h2>
+        <button
+          id="btnClosePreview"
+          type="button"
+          class="w-8 h-8 rounded-full border-2 border-[#1E1E24] bg-[#FFD100] font-black text-sm flex items-center justify-center"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- 壓縮後的照片預覽 -->
+      <div class="relative w-full aspect-square rounded-2xl border-3 border-[#1E1E24] overflow-hidden bg-gray-100 mb-3 shadow-inner">
+        <img id="previewImage" src="" alt="自拍預覽" class="w-full h-full object-cover" />
+        <div id="previewCoordBadge" class="absolute bottom-2 left-2 right-2 bg-black/70 text-white text-[11px] font-mono px-2.5 py-1 rounded-lg backdrop-blur-sm truncate">
+          📍 座標準備中
+        </div>
+      </div>
+
+      <!-- 心情留言輸入 -->
+      <div class="mb-4">
+        <label class="block text-xs font-black mb-1">💬 寫下一句動感心情留言：</label>
+        <input
+          type="text"
+          id="inputCaption"
+          maxlength="60"
+          placeholder="例如：動感超人報到！這裡的巧克比超好吃～"
+          class="shin-input w-full px-3.5 py-2 text-sm font-bold"
+        />
+      </div>
+
+      <!-- 操作按鈕 -->
+      <div class="flex gap-2.5">
+        <button
+          id="btnRetake"
+          type="button"
+          class="shin-btn flex-1 py-2.5 text-sm bg-white"
+        >
+          🔄 重拍一張
+        </button>
+        <button
+          id="btnPublishPin"
+          type="button"
+          class="shin-btn flex-[1.5] py-2.5 text-sm sm:text-base text-white flex items-center justify-center gap-1.5"
+          style="background-color: var(--c-primary);"
+        >
+          <span>🚀 發佈到地圖</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 套用自訂主題變數到 CSS 與 DOM
+    // =========================================================================
+    function applyCustomTheme() {
+      document.title = SITE_THEME_NAME;
+      document.getElementById('uiLoginTitle').textContent = SITE_THEME_NAME;
+      document.getElementById('uiHeaderTitle').textContent = SITE_THEME_NAME;
+      document.getElementById('uiBadgeText').textContent = VISUAL_STYLE_BADGE;
+
+      const root = document.documentElement;
+      root.style.setProperty('--c-primary', THEME_COLORS.primary);
+      root.style.setProperty('--c-secondary', THEME_COLORS.secondary);
+      root.style.setProperty('--c-accent', THEME_COLORS.accent);
+    }
+
+    // =========================================================================
+    // 全域狀態管理
+    // =========================================================================
+    let map = null;
+    let currentUserMarker = null;
+    let pinsLayerGroup = null;
+
+    let userName = '';
+    let roomCode = '';
+    let currentLat = 25.033964; // 預設座標（台北 101 附近，GPS 取得後立即更新）
+    let currentLng = 121.564468;
+    let selfieBase64 = '';
+
+    let syncIntervalId = null;
+    let activePopupCarouselTimer = null;
+    let lastPinsSignature = '';
+
+    // =========================================================================
+    // 工具函式：Toast 提示與距離計算
+    // =========================================================================
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('hidden', 'toast-anim');
+      void toast.offsetWidth; // 觸發重繪以重啟動畫
+      toast.classList.add('toast-anim');
+
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // Haversine 公式計算兩點間距離（單位：公尺）
+    function getDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371e3; // 地球半徑 (公尺)
+      const rad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * rad;
+      const dLon = (lon2 - lon1) * rad;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * rad) * Math.cos(lat2 * rad) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    // 格式化時間顯示（相容 GAS 回傳的 "MM/dd HH:mm" 或 ISO 字串）
+    function formatTimestamp(ts) {
+      if (!ts) return '剛剛';
+      const str = String(ts);
+      if (/^\d{2}\/\d{2}\s\d{2}:\d{2}$/.test(str)) return str;
+      const date = new Date(ts);
+      if (isNaN(date.getTime())) return str;
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    // =========================================================================
+    // 1. 登入遮罩與網址參數處理
+    // =========================================================================
+    function initLoginFlow() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const roomFromUrl = urlParams.get('room');
+      if (roomFromUrl) {
+        document.getElementById('inputRoomCode').value = roomFromUrl.trim().toUpperCase();
+      }
+
+      // 隨機產生可愛房號
+      document.getElementById('btnRandomRoom').addEventListener('click', () => {
+        const prefixes = ['SHIN', 'ACTION', 'CHOCOBI', 'SHIRO', 'KASUKABE'];
+        const randPrefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+        const randNum = Math.floor(100 + Math.random() * 900);
+        document.getElementById('inputRoomCode').value = `${randPrefix}${randNum}`;
+      });
+
+      // 送出登入表單
+      document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameVal = document.getElementById('inputUserName').value.trim();
+        const roomVal = document.getElementById('inputRoomCode').value.trim().toUpperCase();
+
+        if (!nameVal || !roomVal) {
+          showToast('請輸入暱稱與房間代碼喔！', '⚠️');
+          return;
+        }
+
+        userName = nameVal;
+        roomCode = roomVal;
+
+        // 更新網址參數但不重新整理頁面
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.set('room', roomCode);
+        window.history.pushState({ room: roomCode }, '', newUrl.toString());
+
+        // 更新頂部顯示資訊
+        document.getElementById('displayRoomCode').textContent = roomCode;
+        document.getElementById('displayUserName').textContent = userName;
+
+        // 切換 UI 顯示
+        document.getElementById('loginModal').classList.add('hidden');
+        document.getElementById('topBar').classList.remove('hidden');
+        document.getElementById('bottomBar').classList.remove('hidden');
+
+        // 技術避坑 1：初始化並修正地圖尺寸避免灰屏
+        initMap();
+        setTimeout(() => {
+          if (map) map.invalidateSize();
+        }, 150);
+
+        // 開始定位與後端 5 秒自動同步
+        locateUser(true);
+        fetchPinsFromBackend();
+        if (syncIntervalId) clearInterval(syncIntervalId);
+        syncIntervalId = setInterval(fetchPinsFromBackend, 5000);
+      });
+    }
+
+    // =========================================================================
+    // 2. 全螢幕互動地圖與 GPS / 點擊微調座標
+    // =========================================================================
+    function initMap() {
+      if (map) return;
+
+      map = L.map('map', {
+        center: [currentLat, currentLng],
+        zoom: 16,
+        zoomControl: false
+      });
+
+      // 嚴格使用官方 OpenStreetMap 圖磚（免 API Key，嚴禁 cartocdn）
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      pinsLayerGroup = L.layerGroup().addTo(map);
+
+      // 建立目前打卡位置標記（支援拖曳與點擊地圖移動）
+      const locIcon = L.divIcon({
+        className: '',
+        html: '<div class="current-loc-pin"></div>',
+        iconSize: [26, 26],
+        iconAnchor: [13, 13]
+      });
+
+      currentUserMarker = L.marker([currentLat, currentLng], {
+        icon: locIcon,
+        draggable: true,
+        zIndexOffset: 500
+      }).addTo(map);
+
+      currentUserMarker.on('dragend', () => {
+        const pos = currentUserMarker.getLatLng();
+        updateSelectedCoords(pos.lat, pos.lng, false);
+        showToast('已手動微調打卡位置！', '📍');
+      });
+
+      // 點擊地圖任意位置微調座標
+      map.on('click', (e) => {
+        updateSelectedCoords(e.latlng.lat, e.latlng.lng, false);
+        showToast('已將打卡點移至點擊位置！', '📍');
+      });
+
+      // 關閉氣泡時清除自動輪播計時器
+      map.on('popupclose', () => {
+        if (activePopupCarouselTimer) {
+          clearInterval(activePopupCarouselTimer);
+          activePopupCarouselTimer = null;
+        }
+      });
+    }
+
+    function updateSelectedCoords(lat, lng, panMap = true) {
+      currentLat = Number(lat.toFixed(6));
+      currentLng = Number(lng.toFixed(6));
+
+      if (currentUserMarker) {
+        currentUserMarker.setLatLng([currentLat, currentLng]);
+      }
+      if (map && panMap) {
+        map.setView([currentLat, currentLng], 17, { animate: true });
+      }
+      document.getElementById('coordDisplay').textContent = `${currentLat.toFixed(4)}, ${currentLng.toFixed(4)}`;
+    }
+
+    function locateUser(isInitial = false) {
+      if (!navigator.geolocation) {
+        showToast('瀏覽器不支援 GPS，請點擊地圖選位置', '🧭');
+        updateSelectedCoords(currentLat, currentLng, true);
+        return;
+      }
+
+      if (!isInitial) showToast('正在搜尋你的 GPS 位置...', '🎯');
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          updateSelectedCoords(pos.coords.latitude, pos.coords.longitude, true);
+          if (!isInitial) showToast('已定位到你的最新位置！', '🎯');
+        },
+        (err) => {
+          console.warn('GPS 定位失敗:', err);
+          updateSelectedCoords(currentLat, currentLng, true);
+          showToast('無法取得 GPS，可直接點擊地圖選擇打卡點！', '📍');
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
+    }
+
+    // =========================================================================
+    // 3. 頂部與底部控制列事件綁定
+    // =========================================================================
+    function initControls() {
+      // 複製邀請連結
+      document.getElementById('btnCopyInvite').addEventListener('click', async () => {
+        const shareUrl = window.location.href;
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showToast('已複製邀請連結！快傳給好友一起玩', '🔗');
+        } catch (err) {
+          const tempInput = document.createElement('input');
+          tempInput.value = shareUrl;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempInput);
+          showToast('已複製邀請連結！', '🔗');
+        }
+      });
+
+      // 重新定位
+      document.getElementById('btnRelocate').addEventListener('click', () => {
+        locateUser(false);
+      });
+
+      // 觸發前鏡頭自拍
+      const cameraInput = document.getElementById('cameraInput');
+      document.getElementById('btnTriggerCamera').addEventListener('click', () => {
+        cameraInput.value = '';
+        cameraInput.click();
+      });
+
+      cameraInput.addEventListener('change', handlePhotoSelected);
+    }
+
+    // =========================================================================
+    // 4. 拍照壓縮（Canvas <= 800px, JPEG 0.75）與預覽發佈
+    // =========================================================================
+    function handlePhotoSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      showToast('正在處理自拍照片...', '📸');
+
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        const img = new Image();
+        img.onload = function () {
+          const MAX_SIDE = 800;
+          let width = img.width;
+          let height = img.height;
+
+          // 等比例縮放至最大邊長 800px 以內
+          if (width > MAX_SIDE || height > MAX_SIDE) {
+            if (width > height) {
+              height = Math.round((height * MAX_SIDE) / width);
+              width = MAX_SIDE;
+            } else {
+              width = Math.round((width * MAX_SIDE) / height);
+              height = MAX_SIDE;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // 轉為 JPEG 品質 0.75 Base64 字串
+          selfieBase64 = canvas.toDataURL('image/jpeg', 0.75);
+
+          // 開啟預覽視窗
+          document.getElementById('previewImage').src = selfieBase64;
+          document.getElementById('previewCoordBadge').textContent =
+            `📍 打卡座標：${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}`;
+          document.getElementById('inputCaption').value = '';
+          document.getElementById('previewModal').classList.remove('hidden');
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function initPreviewModal() {
+      const previewModal = document.getElementById('previewModal');
+      const cameraInput = document.getElementById('cameraInput');
+
+      document.getElementById('btnClosePreview').addEventListener('click', () => {
+        previewModal.classList.add('hidden');
+        selfieBase64 = '';
+      });
+
+      document.getElementById('btnRetake').addEventListener('click', () => {
+        previewModal.classList.add('hidden');
+        cameraInput.value = '';
+        cameraInput.click();
+      });
+
+      // 送出打卡到 GAS 後端
+      document.getElementById('btnPublishPin').addEventListener('click', async () => {
+        if (!selfieBase64) {
+          showToast('找不到自拍照片，請重新拍攝！', '⚠️');
+          return;
+        }
+
+        const btnPublish = document.getElementById('btnPublishPin');
+        const originalText = btnPublish.innerHTML;
+        btnPublish.disabled = true;
+        btnPublish.innerHTML = '<span>⏳ 傳送動感光波中...</span>';
+
+        const captionText = document.getElementById('inputCaption').value.trim() || '動感自拍打卡！✌️';
+
+        // 嚴格鎖定 POST 欄位名稱
+        const payload = {
+          action: 'checkin',
+          room: roomCode,
+          userName: userName,
+          lat: currentLat,
+          lng: currentLng,
+          caption: captionText,
+          photoBase64: selfieBase64
+        };
+
+        try {
+          const response = await fetch(GAS_API_URL, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+
+          const result = await response.json();
+          if (result && result.success) {
+            showToast('打卡成功！已發佈到足跡地圖 🎉', '🖍️');
+            previewModal.classList.add('hidden');
+            selfieBase64 = '';
+            lastPinsSignature = '';
+            await fetchPinsFromBackend();
+          } else {
+            throw new Error((result && result.error) || '伺服器回傳失敗');
+          }
+        } catch (err) {
+          console.error('發佈打卡失敗:', err);
+          showToast('發佈失敗，請檢查網路後再試一次！', '❌');
+        } finally {
+          btnPublish.disabled = false;
+          btnPublish.innerHTML = originalText;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. 同步後端資料、50公尺內自動群組化、圓形自拍圖釘與輪播 Popup
+    // =========================================================================
+    async function fetchPinsFromBackend() {
+      if (!roomCode) return;
+
+      try {
+        // 嚴格鎖定 GET 參數名稱
+        const url = `${GAS_API_URL}?room=${encodeURIComponent(roomCode)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (data && data.success && Array.isArray(data.pins)) {
+          // 檢查資料是否有變動，避免正在看 Popup 輪播時無意義重繪圖釘
+          const signature = JSON.stringify(
+            data.pins.map((p) => `${p.id || ''}_${p.timestamp || ''}_${p.userName || ''}`)
+          );
+          if (signature === lastPinsSignature) return;
+          lastPinsSignature = signature;
+
+          renderGroupedPins(data.pins);
+        }
+      } catch (err) {
+        console.error('同步圖釘資料失敗:', err);
+      }
+    }
+
+    // 將距離 50 公尺內的打卡點自動合併為同一組
+    function groupPinsWithin50Meters(pins) {
+      // 依陣列順序反轉（最新新增的在最後一列，反轉後最新作為封面）
+      const reversed = [...pins].reverse();
+      const clusters = [];
+
+      reversed.forEach((pin) => {
+        const lat = parseFloat(pin.lat);
+        const lng = parseFloat(pin.lng);
+        if (isNaN(lat) || isNaN(lng)) return;
+
+        let matchedCluster = null;
+        for (const cluster of clusters) {
+          const dist = getDistanceMeters(lat, lng, cluster.centerLat, cluster.centerLng);
+          if (dist <= 50) {
+            matchedCluster = cluster;
+            break;
+          }
+        }
+
+        if (matchedCluster) {
+          matchedCluster.items.push(pin);
+        } else {
+          clusters.push({
+            centerLat: lat,
+            centerLng: lng,
+            items: [pin]
+          });
+        }
+      });
+
+      return clusters;
+    }
+
+    // 渲染圓形自拍大頭貼圖釘與輪播 Popup
+    function renderGroupedPins(pins) {
+      if (!pinsLayerGroup) return;
+
+      pinsLayerGroup.clearLayers();
+      if (activePopupCarouselTimer) {
+        clearInterval(activePopupCarouselTimer);
+        activePopupCarouselTimer = null;
+      }
+
+      const clusters = groupPinsWithin50Meters(pins);
+
+      clusters.forEach((cluster) => {
+        const items = cluster.items;
+        const coverPin = items[0];
+        const count = items.length;
+        const fallbackImg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="%23FFD100"/><text x="50%" y="56%" font-size="45" text-anchor="middle">🖍️</text></svg>';
+        const avatarSrc = coverPin.photoUrl || fallbackImg;
+
+        // 建立圓形自拍圖釘 HTML（超過 1 張時右上角顯示紅色總張數徽章）
+        const badgeHtml = count > 1
+          ? `<div class="selfie-pin-badge">${count}</div>`
+          : '';
+
+        const pinHtml = `
+          <div class="selfie-pin-wrapper">
+            <img src="${avatarSrc}" class="selfie-pin-avatar" onerror="this.src='${fallbackImg}'" alt="自拍圖釘" />
+            ${badgeHtml}
+            <div class="selfie-pin-pointer"></div>
+          </div>
+        `;
+
+        const customIcon = L.divIcon({
+          className: '',
+          html: pinHtml,
+          iconSize: [58, 58],
+          iconAnchor: [29, 58],
+          popupAnchor: [0, -56]
+        });
+
+        const marker = L.marker([cluster.centerLat, cluster.centerLng], {
+          icon: customIcon
+        });
+
+        // 建立獨立的 Popup 實例
+        const popup = L.popup({
+          maxWidth: 280,
+          minWidth: 260,
+          closeOnClick: false
+        });
+
+        let currentIndex = 0;
+
+        // 技術避坑 2：使用 document.createElement 建立 DOM 節點並加上 L.DomEvent.disableClickPropagation()
+        function buildPopupDOM(index) {
+          const item = items[index];
+          const container = document.createElement('div');
+          container.style.fontFamily = "'Fredoka', 'Noto Sans TC', sans-serif";
+          container.style.backgroundColor = '#FFFDF5';
+          container.style.color = '#1E1E24';
+
+          // 阻擋點擊與滾動穿透到地圖
+          L.DomEvent.disableClickPropagation(container);
+          L.DomEvent.disableScrollPropagation(container);
+
+          // 1. 照片區塊
+          const imgWrapper = document.createElement('div');
+          imgWrapper.style.position = 'relative';
+          imgWrapper.style.width = '100%';
+          imgWrapper.style.height = '210px';
+          imgWrapper.style.backgroundColor = '#1E1E24';
+          imgWrapper.style.borderBottom = '3px solid #1E1E24';
+
+          const imgEl = document.createElement('img');
+          imgEl.src = item.photoUrl || fallbackImg;
+          imgEl.onerror = () => { imgEl.src = fallbackImg; };
+          imgEl.style.width = '100%';
+          imgEl.style.height = '100%';
+          imgEl.style.objectFit = 'cover';
+          imgEl.style.display = 'block';
+          imgWrapper.appendChild(imgEl);
+
+          // 多張照片頁碼標籤
+          if (items.length > 1) {
+            const counterTag = document.createElement('div');
+            counterTag.textContent = `${index + 1} / ${items.length}`;
+            counterTag.style.position = 'absolute';
+            counterTag.style.top = '8px';
+            counterTag.style.left = '8px';
+            counterTag.style.backgroundColor = '#EF233C';
+            counterTag.style.color = '#FFFFFF';
+            counterTag.style.fontSize = '11px';
+            counterTag.style.fontWeight = '900';
+            counterTag.style.padding = '2px 8px';
+            counterTag.style.borderRadius = '9999px';
+            counterTag.style.border = '2px solid #1E1E24';
+            imgWrapper.appendChild(counterTag);
+          }
+
+          container.appendChild(imgWrapper);
+
+          // 2. 資訊內容區塊（暱稱、時間、留言）
+          const infoBox = document.createElement('div');
+          infoBox.style.padding = '10px 12px';
+
+          const headerRow = document.createElement('div');
+          headerRow.style.display = 'flex';
+          headerRow.style.justifyContent = 'space-between';
+          headerRow.style.alignItems = 'center';
+          headerRow.style.marginBottom = '4px';
+
+          const nameBadge = document.createElement('span');
+          nameBadge.textContent = `👦 ${item.userName || '匿名隊員'}`;
+          nameBadge.style.fontWeight = '900';
+          nameBadge.style.fontSize = '13px';
+          nameBadge.style.backgroundColor = '#FFD100';
+          nameBadge.style.padding = '1px 8px';
+          nameBadge.style.borderRadius = '8px';
+          nameBadge.style.border = '1.5px solid #1E1E24';
+
+          const timeSpan = document.createElement('span');
+          timeSpan.textContent = formatTimestamp(item.timestamp);
+          timeSpan.style.fontSize = '11px';
+          timeSpan.style.fontWeight = '700';
+          timeSpan.style.color = '#666';
+
+          headerRow.appendChild(nameBadge);
+          headerRow.appendChild(timeSpan);
+          infoBox.appendChild(headerRow);
+
+          const captionP = document.createElement('p');
+          captionP.textContent = item.caption || '動感自拍打卡！';
+          captionP.style.margin = '6px 0 0 0';
+          captionP.style.fontSize = '13px';
+          captionP.style.fontWeight = '700';
+          captionP.style.lineHeight = '1.4';
+          captionP.style.wordBreak = 'break-word';
+          infoBox.appendChild(captionP);
+
+          // 3. 若同地點有多張照片，顯示「◀ 上一張 / 下一張 ▶」手動切換按鈕
+          if (items.length > 1) {
+            const navRow = document.createElement('div');
+            navRow.style.display = 'flex';
+            navRow.style.gap = '8px';
+            navRow.style.marginTop = '10px';
+            navRow.style.paddingTop = '8px';
+            navRow.style.borderTop = '2px dashed #1E1E24';
+
+            const prevBtn = document.createElement('button');
+            prevBtn.type = 'button';
+            prevBtn.textContent = '◀ 上一張';
+            prevBtn.style.flex = '1';
+            prevBtn.style.padding = '5px 0';
+            prevBtn.style.fontSize = '12px';
+            prevBtn.style.fontWeight = '900';
+            prevBtn.style.backgroundColor = '#FFFFFF';
+            prevBtn.style.border = '2px solid #1E1E24';
+            prevBtn.style.borderRadius = '10px';
+            prevBtn.style.boxShadow = '2px 2px 0px #1E1E24';
+            prevBtn.style.cursor = 'pointer';
+
+            const nextBtn = document.createElement('button');
+            nextBtn.type = 'button';
+            nextBtn.textContent = '下一張 ▶';
+            nextBtn.style.flex = '1';
+            nextBtn.style.padding = '5px 0';
+            nextBtn.style.fontSize = '12px';
+            nextBtn.style.fontWeight = '900';
+            nextBtn.style.backgroundColor = '#3A86FF';
+            nextBtn.style.color = '#FFFFFF';
+            nextBtn.style.border = '2px solid #1E1E24';
+            nextBtn.style.borderRadius = '10px';
+            nextBtn.style.boxShadow = '2px 2px 0px #1E1E24';
+            nextBtn.style.cursor = 'pointer';
+
+            L.DomEvent.on(prevBtn, 'click', (e) => {
+              L.DomEvent.stop(e);
+              currentIndex = (currentIndex - 1 + items.length) % items.length;
+              popup.setContent(buildPopupDOM(currentIndex));
+              resetCarouselTimer();
+            });
+
+            L.DomEvent.on(nextBtn, 'click', (e) => {
+              L.DomEvent.stop(e);
+              currentIndex = (currentIndex + 1) % items.length;
+              popup.setContent(buildPopupDOM(currentIndex));
+              resetCarouselTimer();
+            });
+
+            navRow.appendChild(prevBtn);
+            navRow.appendChild(nextBtn);
+            infoBox.appendChild(navRow);
+          }
+
+          container.appendChild(infoBox);
+          return container;
+        }
+
+        // 每 2.5 秒自動輪播切換
+        function resetCarouselTimer() {
+          if (activePopupCarouselTimer) {
+            clearInterval(activePopupCarouselTimer);
+            activePopupCarouselTimer = null;
+          }
+          if (items.length > 1) {
+            activePopupCarouselTimer = setInterval(() => {
+              if (!popup.isOpen()) {
+                clearInterval(activePopupCarouselTimer);
+                activePopupCarouselTimer = null;
+                return;
+              }
+              currentIndex = (currentIndex + 1) % items.length;
+              popup.setContent(buildPopupDOM(currentIndex));
+            }, 2500);
+          }
+        }
+
+        popup.setContent(buildPopupDOM(0));
+        marker.bindPopup(popup);
+
+        marker.on('popupopen', () => {
+          currentIndex = 0;
+          popup.setContent(buildPopupDOM(currentIndex));
+          resetCarouselTimer();
+        });
+
+        marker.addTo(pinsLayerGroup);
+      });
+    }
+
+    // =========================================================================
+    // 啟動初始化
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyCustomTheme();
+      initLoginFlow();
+      initControls();
+      initPreviewModal();
+    });
+  </script>
+</body>
+</html>
