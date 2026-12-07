@@ -21,12 +21,10 @@
             --text-light: #f0f6fc;
         }
 
-        /* 修正：通用選擇器 * */
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            user-select: none;
         }
 
         body {
@@ -118,6 +116,7 @@
             align-items: center;
             text-align: center;
             margin-bottom: 45px;
+            user-select: none;
         }
 
         .avatar-container {
@@ -220,6 +219,7 @@
             text-decoration: none;
             transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
             overflow: hidden;
+            user-select: none;
         }
 
         /* 1. 已解鎖按鈕樣式 (Unlocked) */
@@ -291,7 +291,7 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
             color: var(--locked-color);
             cursor: not-allowed;
-            pointer-events: none; /* 禁用點擊事件 */
+            pointer-events: none;
             opacity: 0.6;
             filter: grayscale(80%);
         }
@@ -340,7 +340,7 @@
             }
 
             .grid-container {
-                grid-template-columns: repeat(2, 1fr); /* 手機版維護兩欄排版，精緻美觀 */
+                grid-template-columns: repeat(2, 1fr);
                 gap: 12px;
             }
 
@@ -367,7 +367,6 @@
         <!-- 個人頭像與標題資訊 -->
         <header class="profile-section">
             <div class="avatar-container">
-                <!-- 預設頭像圖片 (可更換成你的大頭貼) -->
                 <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=300&q=80" alt="Student Avatar" class="avatar-img" onerror="this.src='https://placehold.co/150x150/0d0e15/00f0ff?text=AVATAR'">
                 <span class="status-badge">LVL.01</span>
             </div>
@@ -444,13 +443,13 @@
                 <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
             </a>
 
-            <!-- 按鈕 7：Week 7 - 地圖拍照 (已解鎖) -->
+            <!-- 按鈕 7：Week 7 - 拍照無法上傳 (已解鎖) -->
             <a href="w7/index.html" class="quest-btn unlocked">
                 <div class="quest-number">
                     <span>STAGE 07</span>
                     <i class="fa-solid fa-play"></i>
                 </div>
-                <div class="quest-title">Week 7 - 地圖拍照</div>
+                <div class="quest-title">Week 7 - 拍照無法上傳</div>
                 <div class="quest-status"><i class="fa-solid fa-circle-check"></i> 已解鎖</div>
             </a>
 
