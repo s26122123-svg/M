@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>動感美食大轉盤！今天吃什麼咧～？</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Fredoka (圓潤英文) 與 Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            background-color: #FFFDF5;
+            /* 蠟筆小新睡衣風格：粉嫩幾何圖騰背景 (圓形、三角形、方塊) */
+            background-image: 
+                radial-gradient(#FF9F9F 3px, transparent 3px),
+                radial-gradient(#FFE169 3.5px, transparent 3.5px),
+                radial-gradient(#92C2FF 3px, transparent 3px),
+                radial-gradient(#A0E4A8 3px, transparent 3px);
+            background-size: 96px 96px;
+            background-position: 0 0, 48px 24px, 24px 64px, 72px 72px;
+        }
+
+        /* 漫畫硬陰影與按壓效果 */
+        .comic-card {
+            border: 4px solid #2B2B2B;
+            box-shadow: 6px 6px 0px #2B2B2B;
+        }
+        .comic-btn {
+            border: 3px solid #2B2B2B;
+            box-shadow: 4px 4px 0px #2B2B2B;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+        }
+        .comic-btn:hover:not(:disabled) {
+            transform: translate(-1px, -1px);
+            box-shadow: 5px 5px 0px #2B2B2B;
+        }
+        .comic-btn:active:not(:disabled) {
+            transform: translate(3px, 3px);
+            box-shadow: 1px 1px 0px #2B2B2B;
+        }
+        .comic-btn-sm {
+            border: 2.5px solid #2B2B2B;
+            box-shadow: 2.5px 2.5px 0px #2B2B2B;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .comic-btn-sm:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 0.5px 0.5px 0px #2B2B2B;
+        }
+
+        /* 自訂粗黑風格捲軸 */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #FFF3B0;
+            border-radius: 6px;
+            border: 2px solid #2B2B2B;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #FF4B4B;
+            border-radius: 6px;
+            border: 2px solid #2B2B2B;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #E03E3E;
+        }
+
+        /* 彈窗進場動畫 */
+        @keyframes popIn {
+            0% { transform: scale(0.75) rotate(-2deg); opacity: 0; }
+            70% { transform: scale(1.05) rotate(1deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 彩帶畫布 */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-[#2B2B2B] flex flex-col">
+
+    <!-- 彩帶特效畫布 -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-[#FFD93D] border-b-4 border-[#2B2B2B] sticky top-0 z-30 shadow-[0_4px_0_#2B2B2B]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- 巧克比星星徽章 SVG -->
+                <div class="w-12 h-12 rounded-2xl bg-[#6BCB77] border-[3px] border-[#2B2B2B] shadow-[3px_3px_0_#2B2B2B] flex items-center justify-center shrink-0 transform -rotate-3">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="#FFD93D" stroke="#2B2B2B" stroke-width="2" stroke-linejoin="round">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-3xl font-black text-[#FF4B4B] tracking-wide leading-none" style="-webkit-text-stroke: 1.5px #2B2B2B; text-shadow: 2px 2px 0px #2B2B2B;">
+                        動感美食大轉盤！
+                    </h1>
+                    <p class="text-xs sm:text-sm font-bold text-[#2B2B2B] mt-1 flex items-center gap-1">
+                        <span>今天要吃什麼咧～？動感超人決定！</span>
+                        <span class="hidden sm:inline text-[#FF4B4B]">⚡</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- 右側音效切換按鈕 -->
+            <button id="soundToggleBtn" class="comic-btn flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FFFDF5] hover:bg-[#4D96FF] hover:text-white text-[#2B2B2B] font-black text-sm cursor-pointer" title="切換音效">
+                <span id="soundIconOn">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                </span>
+                <span id="soundIconOff" class="hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-[#FF4B4B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                </span>
+                <span id="soundText" class="hidden sm:inline">音效 ON</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- 左側：轉盤展示區 (佔 7 欄) -->
+            <div class="lg:col-span-7 flex flex-col items-center">
+                <div class="w-full max-w-[540px] bg-[#FFFDF5] p-5 sm:p-8 rounded-[2rem] comic-card flex flex-col items-center relative">
+                    
+                    <!-- 角落可愛塗鴉裝飾：臉頰紅暈與閃電 -->
+                    <div class="hidden sm:block absolute -top-4 -left-4 w-10 h-10 bg-[#FF4B4B] border-[3px] border-[#2B2B2B] rounded-full shadow-[2px_2px_0_#2B2B2B] flex items-center justify-center text-white font-black text-lg rotate-12 pointer-events-none">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="#FFD93D" stroke="#2B2B2B" stroke-width="2" class="mx-auto mt-2">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                        </svg>
+                    </div>
+                    <div class="hidden sm:block absolute -bottom-3 -right-3 w-12 h-7 bg-[#FF9F9F] border-[3px] border-[#2B2B2B] rounded-full -rotate-12 pointer-events-none opacity-90"></div>
+
+                    <!-- 轉盤上方快捷新增列 -->
+                    <form id="quickAddForm" class="w-full flex gap-2.5 mb-6">
+                        <input type="text" id="quickAddInput" placeholder="想吃什麼？打字按 Enter 加到轉盤！" class="flex-1 px-4 py-2.5 rounded-2xl border-[3px] border-[#2B2B2B] focus:outline-none focus:ring-4 focus:ring-[#FFD93D] text-sm font-bold bg-white placeholder-gray-400 shadow-[3px_3px_0_#2B2B2B]">
+                        <button type="submit" class="comic-btn px-5 py-2.5 rounded-2xl bg-[#6BCB77] hover:bg-[#57B863] text-[#2B2B2B] font-black text-sm shrink-0 cursor-pointer">
+                            + 加入！
+                        </button>
+                    </form>
+
+                    <!-- 轉盤容器 -->
+                    <div class="relative w-full aspect-square max-w-[420px] mx-auto select-none">
+                        <!-- 上方漫畫風粗黑框箭頭指針 -->
+                        <div class="absolute -top-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none drop-shadow-[0_4px_0_rgba(43,43,43,0.9)]">
+                            <svg width="52" height="54" viewBox="0 0 52 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M26 51L5 15C5 7.5 14.5 3 26 3C37.5 3 47 7.5 47 15L26 51Z" fill="#FF4B4B" stroke="#2B2B2B" stroke-width="4" stroke-linejoin="round"/>
+                                <circle cx="26" cy="17" r="7.5" fill="#FFD93D" stroke="#2B2B2B" stroke-width="3.5"/>
+                                <circle cx="26" cy="17" r="2.5" fill="#2B2B2B"/>
+                            </svg>
+                        </div>
+
+                        <!-- 轉盤外框與 Canvas -->
+                        <div class="w-full h-full rounded-full p-2.5 bg-[#FFD93D] border-[5px] border-[#2B2B2B] shadow-[8px_8px_0_#2B2B2B] relative">
+                            <div class="w-full h-full rounded-full bg-white border-4 border-[#2B2B2B] p-0.5 relative">
+                                <canvas id="wheelCanvas" class="w-full h-full rounded-full block cursor-pointer" title="點擊任一扇形可直接編輯文字！"></canvas>
+                                
+                                <!-- 中央動感旋轉徽章按鈕 -->
+                                <button id="centerSpinBtn" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-22 h-22 sm:w-24 sm:h-24 rounded-full bg-[#FF4B4B] hover:bg-[#FF3333] text-[#FFD93D] border-[4px] border-[#2B2B2B] shadow-[0_5px_0_#2B2B2B] active:translate-y-[-46%] active:shadow-[0_1px_0_#2B2B2B] font-black text-base sm:text-lg tracking-wider transition flex flex-col items-center justify-center leading-tight z-10 cursor-pointer p-2">
+                                    <span class="text-[#FFFDF5] drop-shadow-[1.5px_1.5px_0_#2B2B2B]">動感</span>
+                                    <span class="text-[#FFD93D] drop-shadow-[1.5px_1.5px_0_#2B2B2B]">旋轉！</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 下方主操作按鈕 -->
+                    <div class="mt-8 w-full flex justify-center">
+                        <button id="mainSpinBtn" class="comic-btn w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-[#4D96FF] hover:bg-[#3B82F6] text-white font-black text-lg tracking-wide flex items-center justify-center gap-2 cursor-pointer" style="text-shadow: 1.5px 1.5px 0 #2B2B2B;">
+                            <span>⚡</span>
+                            動感超人幫我決定！
+                        </button>
+                    </div>
+
+                    <!-- 狀態提示 -->
+                    <p class="mt-4 text-xs sm:text-sm text-[#2B2B2B] font-bold text-center bg-[#FFD93D]/40 px-4 py-1.5 rounded-full border-2 border-[#2B2B2B]">
+                        共有 <span id="optionCount" class="font-black text-[#FF4B4B] text-base">0</span> 道美食・<span class="underline decoration-[#FF4B4B] decoration-2">直接點轉盤</span>也能改字喔！
+                    </p>
+                </div>
+            </div>
+
+            <!-- 右側：美食清單與歷史紀錄 (佔 5 欄) -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                
+                <div class="bg-[#FFFDF5] rounded-[2rem] comic-card overflow-hidden">
+                    <!-- 頁籤切換 -->
+                    <div class="flex border-b-4 border-[#2B2B2B] bg-[#FFD93D]">
+                        <button id="tabOptions" class="flex-1 py-3.5 text-sm font-black text-[#2B2B2B] bg-[#FFFDF5] border-r-4 border-[#2B2B2B] transition cursor-pointer">
+                            🍜 美食清單
+                        </button>
+                        <button id="tabHistory" class="flex-1 py-3.5 text-sm font-black text-[#2B2B2B]/70 hover:text-[#2B2B2B] hover:bg-[#FFE169] transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            📜 抽籤紀錄
+                            <span id="historyBadge" class="bg-[#FF4B4B] text-white border-2 border-[#2B2B2B] text-xs px-2 py-0.5 rounded-full font-black">0</span>
+                        </button>
+                    </div>
+
+                    <!-- 美食清單內容區 -->
+                    <div id="panelOptions" class="p-5 sm:p-6 flex flex-col gap-5">
+                        
+                        <!-- 快捷主題按鈕 -->
+                        <div>
+                            <label class="block text-xs font-black text-[#2B2B2B] uppercase tracking-wider mb-2.5 flex items-center gap-1">
+                                <span>🎨</span> 一鍵切換美食主題
+                            </label>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="applyPreset('main')" class="comic-btn-sm px-3 py-1.5 rounded-xl bg-[#FFD93D] text-[#2B2B2B] text-xs font-black cursor-pointer">
+                                    🍚 正餐推薦
+                                </button>
+                                <button onclick="applyPreset('nightMarket')" class="comic-btn-sm px-3 py-1.5 rounded-xl bg-[#FF4B4B] text-white text-xs font-black cursor-pointer">
+                                    🍢 夜市小吃
+                                </button>
+                                <button onclick="applyPreset('drink')" class="comic-btn-sm px-3 py-1.5 rounded-xl bg-[#4D96FF] text-white text-xs font-black cursor-pointer">
+                                    🧋 飲料下午茶
+                                </button>
+                                <button onclick="applyPreset('kasukabe')" class="comic-btn-sm px-3 py-1.5 rounded-xl bg-[#6BCB77] text-[#2B2B2B] text-xs font-black cursor-pointer">
+                                    🦖 春日部風味
+                                </button>
+                                <button onclick="applyPreset('fastfood')" class="comic-btn-sm px-3 py-1.5 rounded-xl bg-[#FF9F1C] text-[#2B2B2B] text-xs font-black cursor-pointer">
+                                    🍔 速食炸物
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 清單標題與批次操作 -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="block text-xs font-black text-[#2B2B2B] uppercase tracking-wider">點擊文字可直接編輯</label>
+                                <div class="flex items-center gap-3">
+                                    <button id="toggleBulkBtn" class="text-xs font-black text-[#4D96FF] hover:underline transition cursor-pointer">
+                                        📋 批次貼上
+                                    </button>
+                                    <button id="clearAllOptionsBtn" class="text-xs font-black text-[#FF4B4B] hover:underline transition cursor-pointer">
+                                        清空
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 批次貼上隱藏區塊 -->
+                            <div id="bulkImportBox" class="hidden mb-3 p-3 bg-[#FFD93D]/40 rounded-2xl border-[3px] border-[#2B2B2B]">
+                                <textarea id="bulkTextarea" rows="4" placeholder="一行輸入一個餐點，例如：&#10;巧克比餅乾&#10;咖哩飯&#10;漢堡排&#10;章魚燒" class="w-full p-2.5 text-sm font-bold rounded-xl border-2 border-[#2B2B2B] focus:outline-none focus:ring-2 focus:ring-[#4D96FF] resize-none mb-2 bg-white"></textarea>
+                                <div class="flex justify-end gap-2">
+                                    <button id="cancelBulkBtn" class="comic-btn-sm px-3 py-1 rounded-lg text-xs font-black bg-white text-[#2B2B2B] cursor-pointer">取消</button>
+                                    <button id="applyBulkReplaceBtn" class="comic-btn-sm px-3 py-1 rounded-lg text-xs font-black bg-[#FFD93D] text-[#2B2B2B] cursor-pointer">覆蓋現有</button>
+                                    <button id="applyBulkAppendBtn" class="comic-btn-sm px-3 py-1 rounded-lg text-xs font-black bg-[#6BCB77] text-[#2B2B2B] cursor-pointer">附加加入</button>
+                                </div>
+                            </div>
+
+                            <!-- 可直接編輯的餐點清單 -->
+                            <ul id="optionsList" class="max-h-72 overflow-y-auto custom-scrollbar space-y-2.5 pr-1">
+                                <!-- 動態生成 -->
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 歷史紀錄內容區 -->
+                    <div id="panelHistory" class="p-5 sm:p-6 hidden flex-col gap-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-[#2B2B2B] uppercase tracking-wider">剛剛抽到過什麼咧～</span>
+                            <button id="clearHistoryBtn" class="text-xs font-black text-[#FF4B4B] hover:underline transition cursor-pointer">
+                                清除紀錄
+                            </button>
+                        </div>
+                        <ul id="historyList" class="max-h-80 overflow-y-auto custom-scrollbar space-y-2 pr-1">
+                            <!-- 動態生成 -->
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- 中獎結果卡片 (Modal) -->
+    <div id="resultModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#2B2B2B]/60 backdrop-blur-[2px] p-4">
+        <div class="bg-[#FFFDF5] rounded-[2rem] comic-card max-w-sm w-full p-8 text-center animate-pop-in relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-4 bg-[#FFD93D] border-b-4 border-[#2B2B2B] flex items-center justify-around">
+                <span class="w-2 h-2 rounded-full bg-[#FF4B4B]"></span>
+                <span class="w-2 h-2 rounded-full bg-[#4D96FF]"></span>
+                <span class="w-2 h-2 rounded-full bg-[#6BCB77]"></span>
+                <span class="w-2 h-2 rounded-full bg-[#FF4B4B]"></span>
+            </div>
+            
+            <div class="w-20 h-20 mx-auto mt-3 mb-3 rounded-2xl bg-[#FFD93D] border-[3px] border-[#2B2B2B] shadow-[4px_4px_0_#2B2B2B] text-4xl flex items-center justify-center transform -rotate-3">
+                🤤
+            </div>
+            
+            <h2 class="text-sm font-black text-[#FF4B4B] uppercase tracking-widest mb-1">動感超人決定！今天就吃：</h2>
+            <p id="winnerText" class="text-3xl font-black text-[#2B2B2B] break-words mb-6 leading-tight bg-[#FFD93D]/40 py-2 px-3 rounded-2xl border-2 border-[#2B2B2B]">
+                --
+            </p>
+            
+            <div class="flex flex-col gap-3">
+                <button id="closeModalBtn" class="comic-btn w-full py-3 rounded-2xl bg-[#6BCB77] hover:bg-[#57B863] text-[#2B2B2B] font-black text-lg cursor-pointer">
+                    歐耶～開動囉！
+                </button>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button id="spinAgainBtn" class="comic-btn py-2.5 rounded-xl bg-[#4D96FF] hover:bg-[#3B82F6] text-white font-black text-sm cursor-pointer">
+                        🔄 再轉一次！
+                    </button>
+                    <button id="removeWinnerBtn" class="comic-btn py-2.5 rounded-xl bg-[#FF4B4B] hover:bg-[#E03E3E] text-white font-black text-sm cursor-pointer">
+                        不要吃這個（移除）
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 點擊轉盤直接編輯文字的彈出視窗 -->
+    <div id="editModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#2B2B2B]/50 backdrop-blur-[2px] p-4">
+        <div class="bg-[#FFFDF5] rounded-[2rem] comic-card max-w-xs w-full p-6 animate-pop-in">
+            <h3 class="text-base font-black text-[#2B2B2B] mb-3 flex items-center gap-2">
+                <span>✏️</span> 修改這格餐點
+            </h3>
+            <input type="text" id="editModalInput" class="w-full px-4 py-2.5 rounded-xl border-[3px] border-[#2B2B2B] focus:outline-none focus:ring-4 focus:ring-[#FFD93D] text-sm font-bold bg-white mb-4 shadow-[2px_2px_0_#2B2B2B]">
+            <div class="flex justify-between gap-2">
+                <button id="editModalDeleteBtn" class="comic-btn-sm px-3 py-2 rounded-xl bg-[#FF4B4B] text-white text-xs font-black cursor-pointer">
+                    刪除這格
+                </button>
+                <div class="flex gap-2">
+                    <button id="editModalCancelBtn" class="comic-btn-sm px-3 py-2 rounded-xl bg-white text-[#2B2B2B] text-xs font-black cursor-pointer">
+                        取消
+                    </button>
+                    <button id="editModalSaveBtn" class="comic-btn-sm px-4 py-2 rounded-xl bg-[#6BCB77] text-[#2B2B2B] text-xs font-black cursor-pointer">
+                        儲存！
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 提示訊息 -->
+    <div id="toastMsg" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#2B2B2B] text-[#FFD93D] border-[3px] border-[#FFD93D] px-5 py-2.5 rounded-full text-sm font-black shadow-[4px_4px_0_rgba(0,0,0,0.3)] opacity-0 pointer-events-none transition-all duration-300 transform translate-y-2">
+        提示訊息
+    </div>
+
+    <script>
+        /**
+         * 蠟筆小新風格「動感美食大轉盤！」核心程式碼
+         */
+
+        // 蠟筆小新活力色盤 (小新紅、陽光黃、天空藍、薄荷綠、活力橘、蜜桃粉)
+        const WHEEL_COLORS = [
+            '#FF4B4B', // 小新紅
+            '#FFD93D', // 陽光黃
+            '#4D96FF', // 天空藍
+            '#6BCB77', // 薄荷綠
+            '#FF9F1C', // 活力橘
+            '#FF78C4'  // 蜜桃粉
+        ];
+
+        // 預設主題 (包含春日部風味)
+        const PRESETS = {
+            main: [
+                '牛肉麵', '滷肉飯', '拉麵', '麥當勞', 
+                '火鍋', '鹽酥雞', '義大利麵', '壽司'
+            ],
+            nightMarket: [
+                '蚵仔煎', '大腸麵線', '臭豆腐', '地瓜球',
+                '雞排', '胡椒餅', '滷味', '潤餅'
+            ],
+            drink: [
+                '珍珠奶茶', '四季春茶', '拿鐵咖啡', '綠豆沙牛奶',
+                '雞蛋糕', '可麗餅', '豆花', '車輪餅'
+            ],
+            kasukabe: [
+                '巧克比餅乾', '咖哩飯', '漢堡排', '章魚燒',
+                '拉麵', '炸雞塊', '烤肉', '炒麵'
+            ],
+            fastfood: [
+                '麥當勞', '肯德基', '漢堡王', '摩斯漢堡',
+                '必勝客', '拿坡里炸雞', '胖老爹', '繼光香香雞'
+            ]
+        };
+
+        const STORAGE_KEY_OPTIONS = 'foodWheel_shinchan_options_v1';
+        const STORAGE_KEY_HISTORY = 'foodWheel_shinchan_history_v1';
+
+        // 狀態管理
+        let options = loadFromStorage(STORAGE_KEY_OPTIONS, [...PRESETS.kasukabe]);
+        let historyList = loadFromStorage(STORAGE_KEY_HISTORY, []);
+        let isSpinning = false;
+        let currentRotation = 0;
+        let lastWinnerIndex = -1;
+        let editingIndex = -1;
+        let soundEnabled = true;
+        let audioCtx = null;
+        let lastTickIndex = -1;
+
+        function loadFromStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                    if (key === STORAGE_KEY_HISTORY && Array.isArray(parsed)) return parsed;
+                }
+            } catch (e) {}
+            return fallback;
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_OPTIONS, JSON.stringify(options));
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyList));
+            } catch (e) {}
+        }
+
+        // DOM 元素
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const centerSpinBtn = document.getElementById('centerSpinBtn');
+        const mainSpinBtn = document.getElementById('mainSpinBtn');
+        const quickAddForm = document.getElementById('quickAddForm');
+        const quickAddInput = document.getElementById('quickAddInput');
+        const optionsListEl = document.getElementById('optionsList');
+        const optionCountEl = document.getElementById('optionCount');
+        const historyListEl = document.getElementById('historyList');
+        const historyBadgeEl = document.getElementById('historyBadge');
+        
+        // 彈窗元素
+        const resultModal = document.getElementById('resultModal');
+        const winnerTextEl = document.getElementById('winnerText');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const spinAgainBtn = document.getElementById('spinAgainBtn');
+        const removeWinnerBtn = document.getElementById('removeWinnerBtn');
+
+        // 編輯彈窗元素
+        const editModal = document.getElementById('editModal');
+        const editModalInput = document.getElementById('editModalInput');
+        const editModalSaveBtn = document.getElementById('editModalSaveBtn');
+        const editModalCancelBtn = document.getElementById('editModalCancelBtn');
+        const editModalDeleteBtn = document.getElementById('editModalDeleteBtn');
+
+        // 音效與頁籤元素
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIconOn = document.getElementById('soundIconOn');
+        const soundIconOff = document.getElementById('soundIconOff');
+        const soundText = document.getElementById('soundText');
+        const tabOptions = document.getElementById('tabOptions');
+        const tabHistory = document.getElementById('tabHistory');
+        const panelOptions = document.getElementById('panelOptions');
+        const panelHistory = document.getElementById('panelHistory');
+        const toggleBulkBtn = document.getElementById('toggleBulkBtn');
+        const bulkImportBox = document.getElementById('bulkImportBox');
+        const bulkTextarea = document.getElementById('bulkTextarea');
+        const cancelBulkBtn = document.getElementById('cancelBulkBtn');
+        const applyBulkReplaceBtn = document.getElementById('applyBulkReplaceBtn');
+        const applyBulkAppendBtn = document.getElementById('applyBulkAppendBtn');
+        const clearAllOptionsBtn = document.getElementById('clearAllOptionsBtn');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        /**
+         * Web Audio API 音效
+         */
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTickSound() {
+            if (!soundEnabled || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(720, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.045);
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.045);
+            } catch (e) {}
+        }
+
+        function playWinSound() {
+            if (!soundEnabled || !audioCtx) return;
+            try {
+                const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                const times = [0, 0.09, 0.18, 0.27, 0.42, 0.52];
+                notes.forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    const startTime = audioCtx.currentTime + times[i];
+                    osc.frequency.setValueAtTime(freq, startTime);
+                    gain.gain.setValueAtTime(0.001, startTime);
+                    gain.gain.linearRampToValueAtTime(0.09, startTime + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.16);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.18);
+                });
+            } catch (e) {}
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toastMsg');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2200);
+        }
+
+        /**
+         * 響應式 Canvas 設定
+         */
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const size = Math.max(200, rect.width - 4);
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            canvas.style.width = `${size}px`;
+            canvas.style.height = `${size}px`;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawWheel();
+        }
+
+        /**
+         * 繪製漫畫風轉盤
+         */
+        function drawWheel() {
+            const size = parseFloat(canvas.style.width) || 380;
+            const centerX = size / 2;
+            const centerY = size / 2;
+            const radius = size / 2 - 2;
+
+            ctx.clearRect(0, 0, size, size);
+
+            if (options.length === 0) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#FFF3B0';
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#2B2B2B';
+                ctx.stroke();
+                ctx.fillStyle = '#2B2B2B';
+                ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('在上方打字新增美食吧！', centerX, centerY);
+                return;
+            }
+
+            const arc = (Math.PI * 2) / options.length;
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(currentRotation);
+
+            for (let i = 0; i < options.length; i++) {
+                const startAngle = i * arc;
+                const endAngle = startAngle + arc;
+                const bgColor = WHEEL_COLORS[i % WHEEL_COLORS.length];
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = bgColor;
+                ctx.fill();
+                // 粗黑漫畫分割線
+                ctx.lineWidth = 3.5;
+                ctx.strokeStyle = '#2B2B2B';
+                ctx.stroke();
+
+                // 文字排列
+                ctx.save();
+                ctx.rotate(startAngle + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                
+                // 依據底色選擇高對比文字顏色
+                const isLightBg = (bgColor === '#FFD93D' || bgColor === '#6BCB77');
+                ctx.fillStyle = isLightBg ? '#2B2B2B' : '#FFFFFF';
+
+                const fontSize = options.length > 14 ? 12 : options.length > 9 ? 14 : 17;
+                ctx.font = `900 ${fontSize}px "Fredoka", "Noto Sans TC", sans-serif`;
+
+                let text = options[i];
+                const maxTextWidth = radius * 0.58;
+                if (ctx.measureText(text).width > maxTextWidth) {
+                    while (text.length > 1 && ctx.measureText(text + '…').width > maxTextWidth) {
+                        text = text.slice(0, -1);
+                    }
+                    text += '…';
+                }
+
+                if (!isLightBg) {
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#2B2B2B';
+                    ctx.strokeText(text, radius - 22, 0);
+                }
+                ctx.fillText(text, radius - 22, 0);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * 點擊轉盤扇形直接開啟編輯視窗
+         */
+        canvas.addEventListener('click', (e) => {
+            if (isSpinning || options.length === 0) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const size = rect.width;
+            const x = e.clientX - rect.left - size / 2;
+            const y = e.clientY - rect.top - size / 2;
+            const dist = Math.sqrt(x * x + y * y);
+
+            // 排除中央按鈕區域
+            if (dist < 50 || dist > size / 2) return;
+
+            let clickAngle = Math.atan2(y, x);
+            let normalized = (clickAngle - currentRotation) % (Math.PI * 2);
+            if (normalized < 0) normalized += Math.PI * 2;
+
+            const arc = (Math.PI * 2) / options.length;
+            const clickedIdx = Math.floor(normalized / arc) % options.length;
+
+            openEditModal(clickedIdx);
+        });
+
+        function openEditModal(idx) {
+            editingIndex = idx;
+            editModalInput.value = options[idx];
+            editModal.classList.remove('hidden');
+            editModal.classList.add('flex');
+            setTimeout(() => editModalInput.focus(), 50);
+        }
+
+        function closeEditModal() {
+            editModal.classList.add('hidden');
+            editModal.classList.remove('flex');
+            editingIndex = -1;
+        }
+
+        editModalSaveBtn.addEventListener('click', () => {
+            const val = editModalInput.value.trim();
+            if (editingIndex >= 0 && val) {
+                options[editingIndex] = val;
+                saveData();
+                renderOptions();
+                drawWheel();
+                showToast(`已更新為「${val}」！`);
+            }
+            closeEditModal();
+        });
+        editModalInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') editModalSaveBtn.click();
+            if (e.key === 'Escape') closeEditModal();
+        });
+        editModalCancelBtn.addEventListener('click', closeEditModal);
+        editModalDeleteBtn.addEventListener('click', () => {
+            if (editingIndex >= 0) {
+                const removed = options.splice(editingIndex, 1)[0];
+                saveData();
+                renderOptions();
+                drawWheel();
+                showToast(`已移除「${removed}」`);
+            }
+            closeEditModal();
+        });
+
+        /**
+         * 旋轉邏輯
+         */
+        function spinWheel() {
+            if (isSpinning) return;
+            if (options.length === 0) {
+                showToast('轉盤是空的！先新增幾個美食吧～');
+                return;
+            }
+            if (options.length === 1) {
+                handleWin(0);
+                return;
+            }
+
+            initAudio();
+            isSpinning = true;
+            mainSpinBtn.disabled = true;
+            centerSpinBtn.disabled = true;
+            mainSpinBtn.classList.add('opacity-70', 'cursor-not-allowed');
+
+            const duration = 4500 + Math.random() * 1000;
+            const startRotation = currentRotation;
+            const totalRotation = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2 + Math.random() * Math.PI * 2;
+            const startTime = performance.now();
+            const arc = (Math.PI * 2) / options.length;
+            lastTickIndex = -1;
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 4);
+                currentRotation = startRotation + totalRotation * easeOut;
+
+                const normalizedAngle = (Math.PI * 1.5 - (currentRotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                const currentIndex = Math.floor(normalizedAngle / arc) % options.length;
+
+                if (currentIndex !== lastTickIndex) {
+                    if (lastTickIndex !== -1) playTickSound();
+                    lastTickIndex = currentIndex;
+                }
+
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    mainSpinBtn.disabled = false;
+                    centerSpinBtn.disabled = false;
+                    mainSpinBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+                    handleWin(currentIndex);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function handleWin(winnerIndex) {
+            lastWinnerIndex = winnerIndex;
+            const winner = options[winnerIndex];
+
+            playWinSound();
+            fireConfetti();
+
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            historyList.unshift({ text: winner, time: timeStr });
+            saveData();
+            renderHistory();
+
+            winnerTextEl.textContent = winner;
+            resultModal.classList.remove('hidden');
+            resultModal.classList.add('flex');
+        }
+
+        /**
+         * 渲染可直接在清單中打字編輯的選項列表
+         */
+        function renderOptions() {
+            optionCountEl.textContent = options.length;
+            optionsListEl.innerHTML = '';
+
+            if (options.length === 0) {
+                optionsListEl.innerHTML = `<li class="text-center text-sm font-bold text-[#2B2B2B]/70 py-6 bg-[#FFD93D]/20 rounded-2xl border-2 border-dashed border-[#2B2B2B]">目前沒有餐點，請在上方輸入或點選主題！</li>`;
+                return;
+            }
+
+            options.forEach((opt, idx) => {
+                const color = WHEEL_COLORS[idx % WHEEL_COLORS.length];
+                const li = document.createElement('li');
+                li.className = 'flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border-[2.5px] border-[#2B2B2B] shadow-[2.5px_2.5px_0_#2B2B2B] transition';
+
+                const dot = document.createElement('span');
+                dot.className = 'w-4 h-4 rounded-full shrink-0 border-2 border-[#2B2B2B]';
+                dot.style.backgroundColor = color;
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = opt;
+                input.className = 'flex-1 bg-transparent border-none focus:bg-[#FFD93D]/30 rounded-lg px-2 py-1 text-sm font-bold text-[#2B2B2B] outline-none transition';
+                input.addEventListener('input', (e) => {
+                    options[idx] = e.target.value;
+                    saveData();
+                    drawWheel();
+                });
+                input.addEventListener('blur', (e) => {
+                    if (!e.target.value.trim()) {
+                        options.splice(idx, 1);
+                        saveData();
+                        renderOptions();
+                        drawWheel();
+                    }
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'text-[#2B2B2B] hover:text-[#FF4B4B] p-1 rounded-lg hover:bg-[#FF4B4B]/10 transition shrink-0 cursor-pointer';
+                delBtn.title = '刪除';
+                delBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                `;
+                delBtn.addEventListener('click', () => {
+                    if (isSpinning) return;
+                    options.splice(idx, 1);
+                    saveData();
+                    renderOptions();
+                    drawWheel();
+                });
+
+                li.appendChild(dot);
+                li.appendChild(input);
+                li.appendChild(delBtn);
+                optionsListEl.appendChild(li);
+            });
+        }
+
+        function renderHistory() {
+            historyBadgeEl.textContent = historyList.length;
+            historyListEl.innerHTML = '';
+
+            if (historyList.length === 0) {
+                historyListEl.innerHTML = `<li class="text-center text-sm font-bold text-[#2B2B2B]/70 py-8 bg-[#FFD93D]/20 rounded-2xl border-2 border-dashed border-[#2B2B2B]">還沒開始轉喔！</li>`;
+                return;
+            }
+
+            historyList.forEach((item, idx) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between px-3.5 py-2.5 bg-white rounded-xl border-[2.5px] border-[#2B2B2B] shadow-[2.5px_2.5px_0_#2B2B2B]';
+                li.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-xs font-black text-white bg-[#4D96FF] border-2 border-[#2B2B2B] px-2 py-0.5 rounded-md">#${historyList.length - idx}</span>
+                        <span class="text-sm font-black text-[#2B2B2B] truncate">${escapeHtml(item.text)}</span>
+                    </div>
+                    <span class="text-xs font-bold text-[#2B2B2B]/60 shrink-0 ml-2">${item.time}</span>
+                `;
+                historyListEl.appendChild(li);
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        window.applyPreset = function(key) {
+            if (isSpinning) return;
+            if (PRESETS[key]) {
+                options = [...PRESETS[key]];
+                saveData();
+                renderOptions();
+                drawWheel();
+                showToast(key === 'kasukabe' ? '動感超人！春日部風味登場～' : '已切換美食主題！');
+            }
+        };
+
+        /**
+         * 漫畫風彩帶特效
+         */
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let confettiAnimating = false;
+
+        function fireConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            confettiParticles = [];
+            for (let i = 0; i < 120; i++) {
+                confettiParticles.push({
+                    x: confettiCanvas.width / 2,
+                    y: confettiCanvas.height / 2 + 40,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 1) * 18 - 4,
+                    size: Math.random() * 10 + 6,
+                    color: WHEEL_COLORS[Math.floor(Math.random() * WHEEL_COLORS.length)],
+                    rotation: Math.random() * 360,
+                    rSpeed: (Math.random() - 0.5) * 10,
+                    gravity: 0.45,
+                    alpha: 1
+                });
+            }
+            if (!confettiAnimating) {
+                confettiAnimating = true;
+                updateConfetti();
+            }
+        }
+
+        function updateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            let alive = false;
+            confettiParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.rotation += p.rSpeed;
+                p.alpha -= 0.008;
+                if (p.alpha > 0 && p.y < confettiCanvas.height + 20) {
+                    alive = true;
+                    cCtx.save();
+                    cCtx.globalAlpha = Math.max(0, p.alpha);
+                    cCtx.translate(p.x, p.y);
+                    cCtx.rotate((p.rotation * Math.PI) / 180);
+                    cCtx.fillStyle = p.color;
+                    cCtx.strokeStyle = '#2B2B2B';
+                    cCtx.lineWidth = 1.5;
+                    cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+                    cCtx.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+                    cCtx.restore();
+                }
+            });
+            if (alive) requestAnimationFrame(updateConfetti);
+            else {
+                confettiAnimating = false;
+                cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        /**
+         * 事件綁定
+         */
+        centerSpinBtn.addEventListener('click', spinWheel);
+        mainSpinBtn.addEventListener('click', spinWheel);
+
+        quickAddForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (isSpinning) return;
+            const val = quickAddInput.value.trim();
+            if (!val) return;
+            options.push(val);
+            quickAddInput.value = '';
+            saveData();
+            renderOptions();
+            drawWheel();
+            showToast(`已加入「${val}」！`);
+        });
+
+        // 頁籤切換
+        tabOptions.addEventListener('click', () => {
+            tabOptions.className = 'flex-1 py-3.5 text-sm font-black text-[#2B2B2B] bg-[#FFFDF5] border-r-4 border-[#2B2B2B] transition cursor-pointer';
+            tabHistory.className = 'flex-1 py-3.5 text-sm font-black text-[#2B2B2B]/70 hover:text-[#2B2B2B] hover:bg-[#FFE169] transition flex items-center justify-center gap-1.5 cursor-pointer';
+            panelOptions.classList.remove('hidden');
+            panelHistory.classList.add('hidden');
+            panelHistory.classList.remove('flex');
+        });
+        tabHistory.addEventListener('click', () => {
+            tabHistory.className = 'flex-1 py-3.5 text-sm font-black text-[#2B2B2B] bg-[#FFFDF5] transition flex items-center justify-center gap-1.5 cursor-pointer';
+            tabOptions.className = 'flex-1 py-3.5 text-sm font-black text-[#2B2B2B]/70 hover:text-[#2B2B2B] hover:bg-[#FFE169] border-r-4 border-[#2B2B2B] transition cursor-pointer';
+            panelHistory.classList.remove('hidden');
+            panelHistory.classList.add('flex');
+            panelOptions.classList.add('hidden');
+        });
+
+        // 批次貼上
+        toggleBulkBtn.addEventListener('click', () => {
+            bulkImportBox.classList.toggle('hidden');
+            if (!bulkImportBox.classList.contains('hidden')) bulkTextarea.focus();
+        });
+        cancelBulkBtn.addEventListener('click', () => bulkImportBox.classList.add('hidden'));
+        applyBulkAppendBtn.addEventListener('click', () => {
+            const lines = bulkTextarea.value.split('\n').map(s => s.trim()).filter(Boolean);
+            if (lines.length === 0) return;
+            options = options.concat(lines);
+            bulkTextarea.value = '';
+            bulkImportBox.classList.add('hidden');
+            saveData();
+            renderOptions();
+            drawWheel();
+            showToast(`已附加 ${lines.length} 道餐點！`);
+        });
+        applyBulkReplaceBtn.addEventListener('click', () => {
+            const lines = bulkTextarea.value.split('\n').map(s => s.trim()).filter(Boolean);
+            if (lines.length === 0) return;
+            options = lines;
+            bulkTextarea.value = '';
+            bulkImportBox.classList.add('hidden');
+            saveData();
+            renderOptions();
+            drawWheel();
+            showToast(`已覆蓋為 ${lines.length} 道餐點！`);
+        });
+
+        clearAllOptionsBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+            options = [];
+            saveData();
+            renderOptions();
+            drawWheel();
+            showToast('已清空所有餐點');
+        });
+        clearHistoryBtn.addEventListener('click', () => {
+            historyList = [];
+            saveData();
+            renderHistory();
+            showToast('已清除紀錄');
+        });
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                soundIconOn.classList.remove('hidden');
+                soundIconOff.classList.add('hidden');
+                soundText.textContent = '音效 ON';
+                initAudio();
+            } else {
+                soundIconOn.classList.add('hidden');
+                soundIconOff.classList.remove('hidden');
+                soundText.textContent = '音效 OFF';
+            }
+        });
+
+        // 結果彈窗按鈕
+        closeModalBtn.addEventListener('click', () => {
+            resultModal.classList.add('hidden');
+            resultModal.classList.remove('flex');
+        });
+        spinAgainBtn.addEventListener('click', () => {
+            resultModal.classList.add('hidden');
+            resultModal.classList.remove('flex');
+            spinWheel();
+        });
+        removeWinnerBtn.addEventListener('click', () => {
+            if (lastWinnerIndex >= 0 && lastWinnerIndex < options.length) {
+                const removed = options.splice(lastWinnerIndex, 1)[0];
+                saveData();
+                renderOptions();
+                drawWheel();
+                showToast(`已移除「${removed}」`);
+            }
+            resultModal.classList.add('hidden');
+            resultModal.classList.remove('flex');
+        });
+        resultModal.addEventListener('click', (e) => {
+            if (e.target === resultModal) {
+                resultModal.classList.add('hidden');
+                resultModal.classList.remove('flex');
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function() {
+            renderOptions();
+            renderHistory();
+            resizeCanvas();
+        };
+    </script>
+</body>
+</html>
