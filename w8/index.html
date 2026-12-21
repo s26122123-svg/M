@@ -13,8 +13,6 @@
             --shin-yellow: #ffd43b;
             --shin-blue: #339af0;
             --shin-green: #51cf66;
-            --shin-pink: #ff8787;
-            --chocobi-purple: #9775fa;
             --ink: #2b2b2b;
         }
 
@@ -120,7 +118,6 @@
             position: relative;
         }
 
-        /* 裝飾貼紙 */
         .sticker {
             position: absolute;
             top: -18px;
@@ -201,23 +198,16 @@
             gap: 14px;
         }
 
-        .btn-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
         .action-btn {
-            flex: 1;
-            min-width: 140px;
-            padding: 11px 14px;
+            width: 100%;
+            padding: 12px 16px;
             border-radius: 16px;
             border: 3px solid var(--ink);
             background: var(--shin-blue);
             color: #fff;
             font-family: 'Noto Sans TC', sans-serif;
             font-weight: 900;
-            font-size: 0.92rem;
+            font-size: 0.98rem;
             cursor: pointer;
             box-shadow: 4px 4px 0 var(--ink);
             transition: transform 0.15s, box-shadow 0.15s;
@@ -233,14 +223,11 @@
             box-shadow: 2px 2px 0 var(--ink);
         }
 
-        .action-btn.yellow {
-            background: var(--shin-yellow);
-            color: var(--ink);
-        }
-
         .action-btn.green {
             background: var(--shin-green);
             color: var(--ink);
+            width: auto;
+            min-width: 74px;
         }
 
         .status-box {
@@ -394,17 +381,12 @@
         </section>
 
         <section class="control-section">
-            <div class="btn-group">
-                <button id="gpsBtn" class="action-btn">
-                    <i class="fa-solid fa-location-crosshairs"></i> GPS 找附近美食
-                </button>
-                <button id="stuBtn" class="action-btn yellow">
-                    <i class="fa-solid fa-school"></i> 樹德科大周邊
-                </button>
-            </div>
+            <button id="gpsBtn" class="action-btn">
+                <i class="fa-solid fa-location-crosshairs"></i> GPS 定位附近美食
+            </button>
 
             <div id="statusBox" class="status-box">
-                嘿嘿～點「GPS 找附近美食」，我就幫你抓出附近 1.2 公里內的好吃店家喔！
+                嘿嘿～點「GPS 定位附近美食」，我就幫你抓出附近 1.2 公里內的好吃店家喔！
             </div>
 
             <div class="result-box">
@@ -417,7 +399,7 @@
 
             <div class="add-row">
                 <input id="customInput" type="text" placeholder="想加什麼？（例如：巧克比、咖哩飯）">
-                <button id="addBtn" class="action-btn green" style="flex:0 0 auto; min-width:74px;">新增</button>
+                <button id="addBtn" class="action-btn green">新增</button>
             </div>
 
             <div id="foodList" class="food-list"></div>
@@ -429,7 +411,6 @@
         const ctx = canvas.getContext('2d');
         const spinBtn = document.getElementById('spinBtn');
         const gpsBtn = document.getElementById('gpsBtn');
-        const stuBtn = document.getElementById('stuBtn');
         const statusBox = document.getElementById('statusBox');
         const resultName = document.getElementById('resultName');
         const resultLink = document.getElementById('resultLink');
@@ -437,7 +418,6 @@
         const addBtn = document.getElementById('addBtn');
         const foodList = document.getElementById('foodList');
 
-        // 蠟筆小新色盤（紅衣、黃褲、藍帽、綠草、粉頰、巧克比紫）
         const palette = [
             '#ff6b6b', '#ffd43b', '#74c0fc', '#8ce99a',
             '#ffa8a8', '#ffe066', '#b197fc', '#ffc078'
@@ -456,7 +436,6 @@
 
         let currentAngle = 0;
         let isSpinning = false;
-        let currentLocation = { lat: null, lon: null, label: '目前位置' };
 
         function drawWheel() {
             const w = canvas.width;
@@ -471,7 +450,7 @@
                 ctx.fillStyle = '#2b2b2b';
                 ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('空空的～快新增美食吧！', cx, cy);
+                ctx.fillText('空空的～快定位或新增美食吧！', cx, cy);
                 return;
             }
 
@@ -504,7 +483,6 @@
                 ctx.restore();
             });
 
-            // 中心圓點（動感星星感）
             ctx.beginPath();
             ctx.arc(cx, cy, 26, 0, Math.PI * 2);
             ctx.fillStyle = '#ffd43b';
@@ -539,10 +517,9 @@
             });
         }
 
-        async function fetchNearbyFoods(lat, lon, label = '你的附近') {
-            statusBox.textContent = `正在幫你搜尋「${label}」1.2 公里內的好料...`;
+        async function fetchNearbyFoods(lat, lon) {
+            statusBox.textContent = '正在幫你搜尋附近 1.2 公里內的好料...';
             gpsBtn.disabled = true;
-            stuBtn.disabled = true;
 
             const query = `
                 [out:json][timeout:15];
@@ -577,18 +554,16 @@
 
                 if (found.length > 0) {
                     foods = found;
-                    currentLocation = { lat, lon, label };
-                    statusBox.textContent = `喔喔喔！找到「${label}」的 ${found.length} 間美食囉！`;
+                    statusBox.textContent = `喔喔喔！已抓到你附近的 ${found.length} 間美食囉！`;
                     renderTags();
                     drawWheel();
                 } else {
-                    statusBox.textContent = `嗚～在「${label}」附近沒找到有名字的店家，先用原本的清單吧！`;
+                    statusBox.textContent = '嗚～附近 1.2 公里內暫時沒找到有標註名稱的店家，先用原本的清單吧！';
                 }
             } catch (err) {
                 statusBox.textContent = '哎呀，地圖資料庫連不上，晚點再試或自己加美食吧！';
             } finally {
                 gpsBtn.disabled = false;
-                stuBtn.disabled = false;
             }
         }
 
@@ -600,17 +575,13 @@
             statusBox.textContent = '正在取得 GPS 位置，記得按「允許」喔！';
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
-                    fetchNearbyFoods(pos.coords.latitude, pos.coords.longitude, '目前 GPS 位置');
+                    fetchNearbyFoods(pos.coords.latitude, pos.coords.longitude);
                 },
                 () => {
-                    statusBox.textContent = '抓不到 GPS 位置耶～可以先按右邊的「樹德科大周邊」試試看！';
+                    statusBox.textContent = '抓不到 GPS 位置耶～請確認已允許定位權限，並透過 HTTPS 或 localhost 開啟！';
                 },
                 { enableHighAccuracy: true, timeout: 10000 }
             );
-        });
-
-        stuBtn.addEventListener('click', () => {
-            fetchNearbyFoods(22.7634, 120.3755, '樹德科大周邊');
         });
 
         addBtn.addEventListener('click', () => {
@@ -658,7 +629,7 @@
                     const winner = foods[winIndex];
 
                     resultName.textContent = `🎉 就決定吃「${winner.name}」啦！`;
-                    const queryText = encodeURIComponent(winner.name + (currentLocation.label === '樹德科大周邊' ? ' 樹德科大' : ''));
+                    const queryText = encodeURIComponent(winner.name);
                     resultLink.href = `https://www.google.com/maps/search/?api=1&query=${queryText}`;
                     resultLink.style.display = 'inline-block';
                 }
